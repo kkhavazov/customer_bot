@@ -36,7 +36,9 @@ def transform_raw_ticket_to_llm_format(raw_data):
             continue
     return clean_history
 
-
+class TicketPostResponseBody(BaseModel):
+    text: str
+    type: str
 
 
 
@@ -52,3 +54,24 @@ async def get_processed_ticket(ticket_id: str):
     formatted_messages = transform_raw_ticket_to_llm_format(raw_json["data"])
     
     return {"ticket_id": ticket_id, "messages": formatted_messages}
+
+@app.post("/tickets/{ticket_id}/response")
+async def post_response(ticket_id: str, body = TicketPostResponseBody):
+    if body.type not in ["Note", "Message"]:
+        raise HTTPException(status_code=400, detail="Invalid response type. Must be 'Note' or 'Public'.")
+
+    url = f"https://api.edesk.com/v1/tickets/{ticket_id}/notes"
+    if body.type == "Note":
+        payload = {
+            "type": "Note",
+            "body": body.text,
+            "ticket_id": ticket_id
+        }
+    headers = {
+        "accept": "application/json",
+        "content-type": "application/json",
+        "authorization": token
+    }
+    async with httpx.AsyncClient() as client:
+        response = requests.post(url, json=payload, headers=headers)
+    return {"message": f"Response for ticket {ticket_id} sent successfully!"}
