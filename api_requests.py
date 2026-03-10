@@ -56,11 +56,11 @@ async def get_processed_ticket(ticket_id: str):
     return {"ticket_id": ticket_id, "messages": formatted_messages}
 
 @app.post("/tickets/{ticket_id}/response")
-async def post_response(ticket_id: str, body = TicketPostResponseBody):
+async def post_response(ticket_id: str, body: TicketPostResponseBody):
     if body.type not in ["Note", "Message"]:
         raise HTTPException(status_code=400, detail="Invalid response type. Must be 'Note' or 'Public'.")
 
-    url = f"https://api.edesk.com/v1/tickets/{ticket_id}/notes"
+    url = f"https://api.edesk.com/v1/messages"
     if body.type == "Note":
         payload = {
             "type": "Note",
@@ -72,6 +72,6 @@ async def post_response(ticket_id: str, body = TicketPostResponseBody):
         "content-type": "application/json",
         "authorization": token
     }
-    async with httpx.AsyncClient() as client:
-        response = requests.post(url, json=payload, headers=headers)
-    return {"message": f"Response for ticket {ticket_id} sent successfully!"}
+    
+    response = httpx.post(url, json=payload, headers=headers)
+    return {"message": f"Response for ticket {ticket_id} sent successfully!, Status code: {response.status_code}", "Error": {response.text} if response.status_code != 200 else None}
