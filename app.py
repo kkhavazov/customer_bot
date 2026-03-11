@@ -54,7 +54,7 @@ with col_editor:
     c1, c2, c3 = st.columns(3)
     with c1:
         if st.button("🚀 Approve & Send", use_container_width=True):
-            response = requests.post(f"{FASTAPI_URL}/{ticket_id}/response", json={"response_text": corrected_text, "type": "Note"})
+            response = requests.post(f"{FASTAPI_URL}/{ticket_id}/response", json={"text": corrected_text, "type": "Note"})
             st.success("Response sent to customer!")
 
     with c2:

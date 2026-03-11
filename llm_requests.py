@@ -6,7 +6,7 @@ from prompts import prompt
 
 def gemini_call(last_message, history, reprompt_instruction=None):
     load_dotenv()
-    api_key = os.environ.get("GEMINI_API_KEY")
+    api_key = "AIzaSyBwCgNr0M2iZqS14WxCNtzvk1fJbRmyjm0"
     client = genai.Client(api_key=api_key)
     history_context = []
     for msg in history:
