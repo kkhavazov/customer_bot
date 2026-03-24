@@ -74,5 +74,4 @@ async def post_response(ticket_id: str, body: TicketPostResponseBody):
     }
     
     response = httpx.post(url, json=payload, headers=headers)
-    print(response.text)
     return {"message": f"Response for ticket {ticket_id} sent successfully!, Status code: {response.status_code}", "Error": {response.text} if response.status_code != 200 else None}

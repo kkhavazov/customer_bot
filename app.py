@@ -26,7 +26,8 @@ with st.sidebar:
     st.title("Queue")
     open_tickets = get_open_list()
     ticket_id = st.selectbox("Select a ticket to review:", open_tickets)
-    st.button("Refresh Queue")
+    if st.button("Refresh Queue"):
+        st.rerun()
 
 
 st.header(f"Reviewing Ticket: {ticket_id}")
@@ -35,12 +36,19 @@ st.header(f"Reviewing Ticket: {ticket_id}")
 col_history, col_editor = st.columns([1, 1]) # Split screen 50/50
 
 response = requests.get(f"{FASTAPI_URL}/{ticket_id}")
+ticket_data = response.json()
+messages = ticket_data.get("messages", [])
+
+if "current_draft" not in st.session_state or st.session_state.get("last_ticket") != ticket_id:
+    with st.spinner("Generating initial draft..."):
+        draft_text = gemini_call(last_message=messages[-1]["text"], history=messages[:-1])
+        st.session_state.current_draft = html.unescape(draft_text).replace("<br />", "\n")
+        st.session_state.last_ticket = ticket_id
+
+col_history, col_editor = st.columns([1, 1])
 
 with col_history:
     st.subheader("Context")
-
-    
-    
     for message in response.json()["messages"]:
         st.chat_message(message["role"]).write(message["text"])
 
