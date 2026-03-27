@@ -15,7 +15,6 @@ class CleanMessage(BaseModel):
     text: str
 
 def transform_raw_ticket_to_llm_format(raw_data):
-    print(f"DEBUG: Hit the route with ID ")
     clean_history = []
 
     for message_id in raw_data["messages_ids"]:
