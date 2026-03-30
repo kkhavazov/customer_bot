@@ -2,9 +2,9 @@ import requests
 from keys import EDESK_API_KEY
 from llm_requests import gemini_call
 import html
-from app import get_open_list
+from utils import get_open_list
 FASTAPI_URL = "http://127.0.0.1:8000/tickets"
-open_tickets = [679296983, 603011417]
+open_tickets = get_open_list()
 for ticket_id in open_tickets:
     response = requests.get(f"{FASTAPI_URL}/{ticket_id}")
     if response.status_code != 200:
