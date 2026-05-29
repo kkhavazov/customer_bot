@@ -8,6 +8,7 @@ open_tickets = get_open_list()
 for ticket_id in open_tickets:
     response = requests.get(f"{FASTAPI_URL}/{ticket_id}")
     if response.status_code != 200:
+        print(f"Failed to fetch ticket {ticket_id}: {response.status_code}")
         continue
     draft_text = gemini_call(last_message=response.json()["messages"][-1]["text"], history=response.json()["messages"][:-1])
     clean_text = draft_text
