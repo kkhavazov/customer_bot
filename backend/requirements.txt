@@ -3,4 +3,5 @@ requests
 fastapi
 uvicorn
 pydantic
-sqlalchemy 
+python-dotenv
+google-genai
