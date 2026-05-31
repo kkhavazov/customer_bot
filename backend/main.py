@@ -1,4 +1,3 @@
-from dotenv import load_dotenv
 import requests
 from fastapi import FastAPI, HTTPException, Request
 import httpx
@@ -10,9 +9,11 @@ from llm_requests import gemini_call
 app = FastAPI()
 
 
-
-
-load_dotenv()  
+try:
+    from dotenv import load_dotenv
+    load_dotenv()  
+except ImportError:
+    pass
 
 FASTAPI_URL = os.getenv("FASTAPI_INTERNAL_URL")
 class APIKeyMiddleware(BaseHTTPMiddleware):
