@@ -10,11 +10,11 @@ def gemini_call(last_message, history, reprompt_instruction=None):
     client = genai.Client(api_key=api_key)
     history_context = []
     for msg in history:
-        if msg["role"] == "Customer":
+        if msg.role == "Customer":
             role = "user"
         else:
             role = "model"
-        history_context.append(types.Content(role=role, parts=[types.Part(text=msg["text"])]))
+        history_context.append(types.Content(role=role, parts=[types.Part(text=msg.text)]))
     chat = client.chats.create(
     model="gemini-2.5-flash",
     config=types.GenerateContentConfig(

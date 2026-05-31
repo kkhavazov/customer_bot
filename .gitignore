@@ -209,3 +209,5 @@ __marimo__/
 keys
 keys.py
 test_api_requests.py
+
+draft_version/

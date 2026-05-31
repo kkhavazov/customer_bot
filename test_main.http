@@ -1,8 +1,0 @@
-POST http://localhost:8000/tickets/687179094/response
-Content-Type: application/json
-
-{"text": "testing", "type": "Note"}
-
-###
-
-GET http://localhost:8000/tickets/663183973

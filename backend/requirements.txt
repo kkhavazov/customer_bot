@@ -1,0 +1,6 @@
+httpx
+requests
+fastapi
+uvicorn
+pydantic
+sqlalchemy 

@@ -1,10 +1,31 @@
+from dotenv import load_dotenv
 import requests
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 import httpx
-from keys import EDESK_API_KEY
 from pydantic import BaseModel
+from starlette.middleware.base import BaseHTTPMiddleware
+import os
+from llm_requests import gemini_call
 
 app = FastAPI()
+
+
+
+
+load_dotenv()  
+
+FASTAPI_URL = os.getenv("FASTAPI_INTERNAL_URL")
+class APIKeyMiddleware(BaseHTTPMiddleware):
+    async def dispatch(self, request: Request, call_next):
+        key = request.headers.get("X-API-Key")
+        if key != os.environ["INTERNAL_API_KEY"]:
+            raise HTTPException(status_code=403, detail="Forbidden")
+        return await call_next(request)
+
+app.add_middleware(APIKeyMiddleware)
+
+
+EDESK_API_KEY = os.getenv("EDESK_API_KEY")
 token = EDESK_API_KEY.strip()
 headers = {
         "accept": "application/json",
@@ -53,6 +74,21 @@ async def get_processed_ticket(ticket_id: str):
     formatted_messages = transform_raw_ticket_to_llm_format(raw_json["data"])
     
     return {"ticket_id": ticket_id, "messages": formatted_messages}
+
+@app.get("/tickets/{ticket_id}/llm_response")
+async def get_llm_response(ticket_id: str):
+    async with httpx.AsyncClient() as client:
+        response = await client.get(f"https://api.edesk.com/v1/tickets/{ticket_id}", headers = headers)
+        
+    if response.status_code != 200:
+        raise HTTPException(status_code=404, detail="Internal API Errors")
+
+    raw_json = response.json()
+    formatted_messages = transform_raw_ticket_to_llm_format(raw_json["data"])
+    print(type(formatted_messages))
+    draft_text = gemini_call(last_message=formatted_messages[-1].text, history=formatted_messages[:-1])
+    
+    return {"ticket_id": ticket_id, "draft_response": draft_text}
 
 @app.post("/tickets/{ticket_id}/response")
 async def post_response(ticket_id: str, body: TicketPostResponseBody):
