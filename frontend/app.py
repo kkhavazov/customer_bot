@@ -1,11 +1,16 @@
 import streamlit as st
 import requests
 import os
-from dotenv import load_dotenv
 import html
 import streamlit as st
 import os
-load_dotenv()
+
+try:
+    from dotenv import load_dotenv
+    load_dotenv()  
+except ImportError:
+    pass
+
 API_URL = os.environ["FASTAPI_INTERNAL_URL"] 
 API_KEY = os.environ["INTERNAL_API_KEY"]
 headers={"X-API-Key": API_KEY}
