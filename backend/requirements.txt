@@ -5,3 +5,4 @@ uvicorn
 pydantic
 python-dotenv
 google-genai
+fastapi-cache2[redis]

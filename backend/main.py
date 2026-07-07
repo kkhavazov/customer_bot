@@ -5,6 +5,11 @@ from pydantic import BaseModel
 from starlette.middleware.base import BaseHTTPMiddleware
 import os
 from llm_requests import gemini_call
+from fastapi_cache import FastAPICache
+from fastapi_cache.backends.redis import RedisBackend
+from redis import asyncio as aioredis
+from fastapi_cache.decorator import cache
+import hashlib
 
 app = FastAPI()
 
@@ -61,7 +66,12 @@ class TicketPostResponseBody(BaseModel):
     text: str
     type: str
 
-
+@app.on_event("startup")
+async def startup():
+    # Set decode_responses=False so fastapi-cache can handle the bytes correctly
+    redis_url = os.getenv("REDIS_URL", "redis://localhost:6379")
+    redis = aioredis.from_url(redis_url, encoding="utf8", decode_responses=False)
+    FastAPICache.init(RedisBackend(redis), prefix="fastapi-cache")
 
 @app.get("/tickets/{ticket_id}")
 async def get_processed_ticket(ticket_id: str):
@@ -77,6 +87,7 @@ async def get_processed_ticket(ticket_id: str):
     return {"ticket_id": ticket_id, "messages": formatted_messages}
 
 @app.get("/tickets/{ticket_id}/llm_response")
+@cache(expire=86400)
 async def get_llm_response(ticket_id: str):
     async with httpx.AsyncClient() as client:
         response = await client.get(f"https://api.edesk.com/v1/tickets/{ticket_id}", headers = headers)
@@ -87,6 +98,17 @@ async def get_llm_response(ticket_id: str):
     raw_json = response.json()
     formatted_messages = transform_raw_ticket_to_llm_format(raw_json["data"])
     print(type(formatted_messages))
+
+    conversation_string = "".join([msg.text for msg in formatted_messages])
+    conversation_hash = hashlib.md5(conversation_string.encode("utf-8")).hexdigest()
+
+    redis_backend = FastAPICache.get_backend()
+    cache_key = f"llm_response:{ticket_id}:{conversation_hash}"
+
+    cached_draft = await redis_backend.get(cache_key)
+    if cached_draft:
+        return {"ticket_id": ticket_id, "draft_response": cached_draft, "cached": True}
+
     draft_text = gemini_call(last_message=formatted_messages[-1].text, history=formatted_messages[:-1])
     
     return {"ticket_id": ticket_id, "draft_response": draft_text}
